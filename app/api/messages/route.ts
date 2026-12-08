@@ -122,7 +122,11 @@ export async function POST(request: Request) {
         payload,
       );
     }
-    return NextResponse.json({ success: true });
+    return NextResponse.json({
+      success: true,
+      id: payload.id,
+      timestamp: payload.timestamp,
+    });
   } catch {
     return NextResponse.json(
       { error: "Message could not be delivered. Please try again." },

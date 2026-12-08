@@ -127,6 +127,11 @@ describe("disk-free image delivery", () => {
         for (const event of batch) result = receiver.receive(event.data);
       expect(result?.image?.data).toBe(data);
       expect(result?.text).toBe("");
+      expect(await response.json()).toEqual({
+        success: true,
+        id: result?.id,
+        timestamp: result?.timestamp,
+      });
     } finally {
       trigger.mockRestore();
       envKeys.forEach((key, index) => {

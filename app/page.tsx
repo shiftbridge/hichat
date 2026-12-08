@@ -1,19 +1,27 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { BrandMark } from "@/components/brand-mark";
 import { SettingsMenu } from "@/components/settings-menu";
-import { rememberRoom, useBrowserState } from "@/lib/browser-storage";
+import { useBrowserState } from "@/lib/browser-storage";
 
 function Entry() {
-  const router = useRouter();
   const params = useSearchParams();
   const [error, setError] = useState("");
   const [joining, setJoining] = useState(false);
   const { preferences } = useBrowserState();
   const [draftName, setDraftName] = useState<string | null>(null);
   const [draftRoom, setDraftRoom] = useState<string | null>(null);
+  const name = draftName ?? preferences.username;
+  const roomName = draftRoom ?? preferences.room;
+  const normalizedRoom = roomName.trim().toLowerCase();
+  useEffect(() => {
+    const handlePageShow = () => setJoining(false);
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
+
   return (
     <main className="landing">
       <header className="landing-header">
@@ -36,35 +44,29 @@ function Entry() {
             </div>
           )}
           <form
+            action={`/room/${encodeURIComponent(normalizedRoom)}`}
+            method="get"
             onSubmit={(event) => {
-              event.preventDefault();
-              const data = new FormData(event.currentTarget);
-              const name = String(data.get("username") || "").trim();
-              const room = String(data.get("room") || "")
-                .trim()
-                .toLowerCase();
-              if (!name) {
+              if (!name.trim()) {
+                event.preventDefault();
                 setError("Enter a display name.");
                 return;
               }
-              if (!/^[a-z0-9_-]{1,20}$/.test(room)) {
+              if (!/^[a-z0-9_-]{1,20}$/.test(normalizedRoom)) {
+                event.preventDefault();
                 setError(
                   "Use 1–20 letters, numbers, hyphens, or underscores for the room name.",
                 );
                 return;
               }
-              rememberRoom(name, room);
               setJoining(true);
-              router.push(
-                `/room/${encodeURIComponent(room)}?username=${encodeURIComponent(name)}`,
-              );
             }}
           >
             <label htmlFor="username">Display name</label>
             <input
               id="username"
               name="username"
-              value={draftName ?? preferences.username}
+              value={name}
               onChange={(event) => setDraftName(event.target.value)}
               autoComplete="nickname"
               enterKeyHint="next"
@@ -77,8 +79,7 @@ function Entry() {
               <span aria-hidden="true">#</span>
               <input
                 id="room"
-                name="room"
-                value={draftRoom ?? preferences.room}
+                value={roomName}
                 onChange={(event) => setDraftRoom(event.target.value)}
                 required
                 maxLength={20}
@@ -98,24 +99,23 @@ function Entry() {
             <div className="recent-rooms">
               <h2>Recent rooms</h2>
               <div>
-                {preferences.rooms.map((room) => (
+                {preferences.rooms.map((room) => name.trim() ? (
+                  <a
+                    className="room-chip"
+                    key={room}
+                    href={`/room/${encodeURIComponent(room)}?username=${encodeURIComponent(name.trim())}`}
+                  >
+                    # {room}
+                  </a>
+                ) : (
                   <button
                     className="room-chip"
                     key={room}
                     type="button"
                     disabled={joining}
                     onClick={() => {
-                      const name = (draftName ?? preferences.username).trim();
                       setDraftRoom(room);
-                      if (!name) {
-                        document.getElementById("username")?.focus();
-                        return;
-                      }
-                      rememberRoom(name, room);
-                      setJoining(true);
-                      router.push(
-                        `/room/${encodeURIComponent(room)}?username=${encodeURIComponent(name)}`,
-                      );
+                      document.getElementById("username")?.focus();
                     }}
                   >
                     # {room}

@@ -193,6 +193,11 @@ export function savePreferences(update: Partial<Preferences>) {
 export function rememberRoom(username: string, room: string) {
   const { preferences } = getSnapshot();
   if (!validRoom(room)) return;
+  if (
+    preferences.username === username &&
+    preferences.room === room &&
+    preferences.rooms[0] === room
+  ) return;
   savePreferences({
     username,
     room,
