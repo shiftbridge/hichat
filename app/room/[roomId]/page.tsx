@@ -54,7 +54,7 @@ function Room() {
   const [error, setError] = useState(
     configured
       ? ""
-      : "Chat isn’t configured yet. Add your Pusher credentials to enable conversations.",
+      : "Chat is offline because Pusher is not configured.",
   );
   const channel = useRef<PresenceChannel | null>(null);
   const typingAt = useRef(0);
@@ -293,9 +293,7 @@ function Room() {
   const memberContent = (
     <>
       <div className="members-heading">
-        <span className="eyebrow">
-          IN THIS ROOM <span>{connected ? members.length : 0}</span>
-        </span>
+        <h2>Members</h2>
         <button
           className="drawer-close subtle"
           onClick={() => membersDialog.current?.close()}
@@ -314,25 +312,21 @@ function Room() {
               </div>
               <div>
                 <strong>{name}</strong>
-                <small>
-                  {name === username
-                    ? "You, making connections"
-                    : "Here for the conversation"}
-                </small>
+                {name === username && <small>You</small>}
               </div>
             </div>
           ))
         ) : (
           <p className="muted">
             {configured
-              ? "Connecting to your room…"
-              : "Members will appear once chat is configured."}
+              ? "Connecting…"
+              : "Member list unavailable."}
           </p>
         )}
       </div>
       {preferences.rooms.length > 1 && (
         <div className="sidebar-recents">
-          <span className="eyebrow">RECENT ROOMS</span>
+          <h2>Recent rooms</h2>
           {preferences.rooms
             .filter((name) => name !== roomId)
             .slice(0, 5)
@@ -343,21 +337,12 @@ function Room() {
                 onClick={() => membersDialog.current?.close()}
               >
                 # {room}
-                <span>↗</span>
               </Link>
             ))}
         </div>
       )}
-      <div className="room-note">
-        <span>✦</span>
-        <h3>A little room. A lot of possibility.</h3>
-        <p>
-          Share this room name with a friend to bring them into the
-          conversation.
-        </p>
-      </div>
       <Link className="leave-link" href="/">
-        ↖ Leave room
+        Leave room
       </Link>
     </>
   );
@@ -368,7 +353,6 @@ function Room() {
         <Link className="brand-icon" href="/" aria-label="HiChat home">
           <BrandMark />
         </Link>
-        <span className="rail-room">#</span>
         <div className="rail-recents">
           {preferences.rooms
             .filter((name) => name !== roomId)
@@ -384,7 +368,6 @@ function Room() {
               </Link>
             ))}
         </div>
-        <span className="rail-bottom">✦</span>
       </aside>
       <section className="chat-main">
         <header className="chat-header">
@@ -396,9 +379,8 @@ function Room() {
             <BrandMark />
           </Link>
           <div className="room-title">
-            <div className="eyebrow">YOUR CONVERSATION SPACE</div>
             <h1>
-              <span className="accent">#</span> {roomId}
+              <span aria-hidden="true">#</span> {roomId}
             </h1>
           </div>
           <div className="header-actions">
@@ -412,7 +394,17 @@ function Room() {
             >
               <i className={`status-dot ${connected ? "" : "offline"}`} />
               {connected ? `${members.length} online` : "Offline"}
-              <span> ☷</span>
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 12 12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+              >
+                <path d="m3 4.5 3 3 3-3" />
+              </svg>
             </button>
           </div>
         </header>
@@ -426,22 +418,16 @@ function Room() {
                 el.scrollHeight - el.scrollTop - el.clientHeight < 100;
           }}
         >
-          <div className={`room-welcome ${messages.length ? "compact" : ""}`}>
-            <div className="welcome-symbol">#</div>
-            <span className="eyebrow">A NEW CONVERSATION AWAITS</span>
-            <h2>Welcome to {roomId}.</h2>
-            <p>
-              This is your space to connect. Say hello and see where the
-              conversation takes you.
-            </p>
-            <span className="welcome-rule">
-              The beginning of something good
-            </span>
-          </div>
+          {messages.length === 0 && (
+            <div className="room-empty">
+              <h2>No messages yet</h2>
+              <p>Share the room name to invite others.</p>
+            </div>
+          )}
           {messages.map((message) => (
             <article
               key={message.id}
-              className={`message enter ${message.user === username ? "mine" : ""}`}
+              className={`message ${message.user === username ? "mine" : ""}`}
             >
               <div className="message-meta">
                 <span>{message.user === username ? "You" : message.user}</span>
@@ -548,9 +534,7 @@ function Room() {
               <img src={gif.preview} alt={gif.title} />
               <div>
                 <strong>{gif.title}</strong>
-                <small>
-                  GIF · {gif.provider.toUpperCase()} · Ready to send
-                </small>
+                  <small>GIF · {gif.provider.toUpperCase()}</small>
               </div>
               <button
                 type="button"
@@ -572,7 +556,7 @@ function Room() {
                 <small>
                   {sending
                     ? "Sending image…"
-                    : `${Math.round((attachment.data.length * 0.75) / 1024)} KB · Ready to send`}
+                    : `${Math.round((attachment.data.length * 0.75) / 1024)} KB`}
                 </small>
               </div>
               <button
@@ -654,9 +638,7 @@ function Room() {
             <input
               ref={messageInput}
               aria-label={`Message ${roomId}`}
-              placeholder={
-                connected ? `Message #${roomId}…` : "Waiting for connection…"
-              }
+              placeholder={connected ? "Message…" : "Chat offline"}
               value={input}
               enterKeyHint="send"
               autoComplete="off"
@@ -686,18 +668,16 @@ function Room() {
               {sending ? "…" : "↑"}
             </button>
           </form>
-          <div className="composer-caption">
-            <span>
-              {sending && attachment
-                ? "Sending image…"
-                : preparing
-                  ? "Preparing image locally…"
-                  : "Images up to 5 MB · Prepared in your browser"}
-            </span>
-            <span>
-              {input.length ? `${input.length}/2000` : "Enter to send ↵"}
-            </span>
-          </div>
+          {(connected || preparing || input.length > 0) && (
+            <div className="composer-caption">
+              <span>{preparing ? "Preparing image…" : ""}</span>
+              <span>
+                {input.length
+                  ? `${input.length}/2000`
+                  : connected && "Enter to send"}
+              </span>
+            </div>
+          )}
         </div>
       </section>
       <aside
@@ -723,7 +703,7 @@ function Room() {
 }
 export default function ChatRoomPage() {
   return (
-    <Suspense fallback={<main className="loading">Opening your room…</main>}>
+    <Suspense fallback={<main className="loading">Loading room…</main>}>
       <Room />
     </Suspense>
   );

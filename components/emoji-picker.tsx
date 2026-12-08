@@ -75,7 +75,7 @@ export function EmojiPicker({
       >
         <div className="emoji-picker-content">
           <header>
-            <h2 id={heading}>Say it with an emoji</h2>
+            <h2 id={heading}>Emoji</h2>
             <button
               className="subtle"
               type="button"
@@ -179,10 +179,6 @@ export function EmojiPicker({
             <label htmlFor={`${heading}-code`}>
               Shortcode or Discord custom emoji
             </label>
-            <p>
-              Try :sob:, :heart:, or &lt;a:name:id&gt; for a custom animated
-              emoji.
-            </p>
             <input
               id={`${heading}-code`}
               value={code}
@@ -214,8 +210,7 @@ export function EmojiPicker({
               Insert emoji
             </button>
             <p className="emoji-note">
-              Standard shortcodes work locally. Server-specific custom emoji
-              need their full ID code and load from Discord.
+              Custom emoji require the full Discord code.
             </p>
           </div>
         </div>

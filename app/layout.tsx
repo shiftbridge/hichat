@@ -11,7 +11,7 @@ export const viewport: Viewport = {
 
 export const metadata = {
   title: "HiChat",
-  description: "Real Time Chat",
+  description: "Real-time chat rooms.",
 };
 
 export default function RootLayout({

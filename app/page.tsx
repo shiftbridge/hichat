@@ -16,47 +16,19 @@ function Entry() {
   const [draftRoom, setDraftRoom] = useState<string | null>(null);
   return (
     <main className="landing">
-      <nav className="brand">
-        <span className="brand-icon">
-          <BrandMark />
-        </span>{" "}
-        HiChat <span className="brand-tag">A little closer.</span>
-        <SettingsMenu />
-      </nav>
-      <div className="landing-grid">
-        <section className="intro enter">
-          <span className="eyebrow">
-            <i /> GOOD CONVERSATIONS START HERE
+      <header className="landing-header">
+        <div className="brand">
+          <span className="brand-icon">
+            <BrandMark />
           </span>
-          <h1>
-            Your people. <br />
-            Your space.
-            <br />
-            <span>Just say hi.</span>
-          </h1>
-          <p>
-            A room for every conversation. Drop in, share a thought, and feel a
-            little more connected.
-          </p>
-          <div className="intro-features">
-            <span>↗ Instant connection</span>
-            <span>◎ No account needed</span>
-          </div>
-          <div className="conversation-preview" aria-hidden="true">
-            <div className="preview-avatar">J</div>
-            <div>
-              <small>A little hello goes a long way</small>
-              <div className="preview-bubble">
-                Hey, glad you’re here. <span>✦</span>
-              </div>
-            </div>
-          </div>
-        </section>
-        <section className="join-card enter">
-          <span className="card-symbol">↗</span>
-          <span className="eyebrow">MAKE YOURSELF AT HOME</span>
-          <h2>Find your conversation.</h2>
-          <p>Pick a name and a room. We’ll take you there.</p>
+          <span>HiChat</span>
+          <SettingsMenu />
+        </div>
+      </header>
+      <div className="landing-content">
+        <section className="join-card">
+          <h1>Join a room</h1>
+          <p>Enter a room name to join or create it. No account needed.</p>
           {(error || params.get("error") === "taken") && (
             <div className="alert" role="alert">
               {error ||
@@ -71,9 +43,13 @@ function Entry() {
               const room = String(data.get("room") || "")
                 .trim()
                 .toLowerCase();
-              if (!name || !/^[a-z0-9_-]{1,20}$/.test(room)) {
+              if (!name) {
+                setError("Enter a display name.");
+                return;
+              }
+              if (!/^[a-z0-9_-]{1,20}$/.test(room)) {
                 setError(
-                  "Use a name and a room with letters, numbers, hyphens or underscores.",
+                  "Use 1–20 letters, numbers, hyphens, or underscores for the room name.",
                 );
                 return;
               }
@@ -84,13 +60,10 @@ function Entry() {
               );
             }}
           >
-            <label htmlFor="username">
-              Your name <span>How others will see you</span>
-            </label>
+            <label htmlFor="username">Display name</label>
             <input
               id="username"
               name="username"
-              placeholder="e.g. Alex"
               value={draftName ?? preferences.username}
               onChange={(event) => setDraftName(event.target.value)}
               autoComplete="nickname"
@@ -99,11 +72,9 @@ function Entry() {
               required
               maxLength={15}
             />
-            <label htmlFor="room">
-              Room name <span>Join an existing room or start your own</span>
-            </label>
+            <label htmlFor="room">Room name</label>
             <div className="room-input">
-              <span>#</span>
+              <span aria-hidden="true">#</span>
               <input
                 id="room"
                 name="room"
@@ -120,13 +91,12 @@ function Entry() {
               />
             </div>
             <button className="primary" disabled={joining}>
-              {joining ? "Opening your room…" : "Let’s talk"}
-              <span>↗</span>
+              {joining ? "Joining…" : "Join room"}
             </button>
           </form>
           {preferences.rooms.length > 0 && (
             <div className="recent-rooms">
-              <span className="eyebrow">PICK UP WHERE YOU LEFT OFF</span>
+              <h2>Recent rooms</h2>
               <div>
                 {preferences.rooms.map((room) => (
                   <button
@@ -149,30 +119,19 @@ function Entry() {
                     }}
                   >
                     # {room}
-                    <span>↗</span>
                   </button>
                 ))}
               </div>
             </div>
           )}
-          <div className="card-foot">
-            <span className="status-dot" /> Real-time conversations. Simple as
-            that.
-          </div>
         </section>
       </div>
-      <footer>
-        <span>A space to connect, one hello at a time.</span>
-        <span>
-          Made for the moment <span className="accent">✦</span>
-        </span>
-      </footer>
     </main>
   );
 }
 export default function Home() {
   return (
-    <Suspense fallback={<main className="loading">Opening HiChat…</main>}>
+    <Suspense fallback={<main className="loading">Loading HiChat…</main>}>
       <Entry />
     </Suspense>
   );

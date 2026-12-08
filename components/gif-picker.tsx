@@ -77,7 +77,7 @@ export function GifPicker({
       >
         <div className="emoji-picker-content">
           <header>
-            <h2 id={id}>Find the perfect GIF</h2>
+            <h2 id={id}>GIFs</h2>
             <button
               className="subtle"
               type="button"
@@ -137,9 +137,9 @@ export function GifPicker({
           )}
           <p className="gif-status" role="status">
             {loading
-              ? "Finding GIFs…"
+              ? "Searching…"
               : results.length
-                ? `${results.length} GIFs · Tap to attach`
+                ? `${results.length} GIFs`
                 : error
                   ? ""
                   : "No GIFs found. Try another search."}

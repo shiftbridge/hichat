@@ -84,214 +84,115 @@ input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 7%, transparent);
 }
-.accent {
-  color: var(--accent);
-}
-.eyebrow {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 1.8px;
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.eyebrow i,
 .status-dot {
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--status-online);
   flex-shrink: 0;
 }
+.status-dot.offline {
+  background: var(--status-offline);
+}
 .brand-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 31px;
-  letter-spacing: -5px;
-  font-weight: 800;
-  width: 43px;
-  height: 43px;
-  border-radius: 13px;
-  padding: 0;
+  flex-shrink: 0;
 }
 
 .landing {
-  max-width: 1440px;
-  margin: auto;
   min-height: 100dvh;
-  padding: 38px 6% 26px;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
 }
-.landing:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(
-    ellipse at 77% 48%,
-    color-mix(in srgb, var(--accent) 5%, transparent),
-    transparent 55%
-  );
-  pointer-events: none;
+.landing-header {
+  border-bottom: 1px solid var(--line);
+  background: var(--background-header-primary);
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 23px;
-  font-weight: 600;
-  letter-spacing: -0.7px;
+  gap: 10px;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: calc(14px + env(safe-area-inset-top))
+    max(clamp(16px, 4vw, 40px), env(safe-area-inset-right)) 14px
+    max(clamp(16px, 4vw, 40px), env(safe-area-inset-left));
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
-.brand-tag {
-  font-size: 11px;
-  color: var(--muted);
-  font-weight: 400;
-  letter-spacing: 0;
-  margin-left: auto;
-}
-.landing-grid {
+.landing-content {
   display: grid;
-  grid-template-columns: 1fr 440px;
-  align-items: center;
-  gap: 9%;
-  flex: 1;
-  padding: 75px 0 85px;
-}
-.intro h1 {
-  font-size: clamp(52px, 5.7vw, 82px);
-  font-weight: 500;
-  letter-spacing: -4px;
-  line-height: 1.07;
-  margin: 27px 0;
-}
-.intro h1 > span {
-  color: var(--accent);
-}
-.intro > p {
-  max-width: 350px;
-  font-size: 15px;
-  line-height: 1.9;
-  color: var(--muted);
-}
-.intro-features {
-  display: flex;
-  gap: 25px;
-  font-size: 11px;
-  color: var(--text-secondary);
-  margin-top: 28px;
-}
-.conversation-preview {
-  display: flex;
-  gap: 13px;
-  margin-top: 48px;
-  align-items: center;
-}
-.preview-avatar,
-.avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--background-tertiary);
-  color: var(--text-secondary);
-  font-size: 15px;
-  width: 43px;
-  height: 43px;
-  border-radius: 15px;
-}
-.conversation-preview small {
-  font-size: 10px;
-  color: var(--muted);
-}
-.preview-bubble {
-  font-size: 12px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  border-radius: 0 13px 13px 13px;
-  margin-top: 7px;
-  padding: 12px 16px;
-}
-.preview-bubble span {
-  color: var(--accent);
-  margin-left: 10px;
+  justify-items: center;
+  padding: clamp(28px, 11vh, 112px)
+    max(16px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
 }
 .join-card {
-  padding: 35px;
+  width: min(100%, 440px);
+  padding: clamp(22px, 6vw, 36px);
   border: 1px solid var(--line);
-  background: linear-gradient(
-    135deg,
-    var(--background-tertiary),
-    var(--panel) 70%
-  );
-  border-radius: 24px;
-  box-shadow: 0 25px 75px #0003;
-  animation-delay: 0.1s;
+  border-radius: 16px;
+  background: var(--panel);
 }
-.card-symbol {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 13%, transparent);
-  color: var(--accent);
-  font-size: 25px;
-  margin-bottom: 27px;
-}
-.join-card h2 {
-  font-size: 26px;
-  letter-spacing: -1px;
-  font-weight: 500;
-  margin: 15px 0 10px;
+.join-card h1 {
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  margin: 0 0 10px;
 }
 .join-card > p {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.7;
-  margin-bottom: 29px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  margin: 0 0 28px;
 }
 .join-card label {
   display: block;
-  font-size: 12px;
-  margin: 22px 0 10px;
+  font-size: 14px;
+  font-weight: 550;
+  margin-bottom: 8px;
 }
-.join-card label > span {
-  display: block;
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 6px;
+.join-card label:not(:first-child) {
+  margin-top: 18px;
+}
+.join-card input {
+  min-height: 46px;
+  padding-block: 10px;
+  border-radius: 8px;
+  font-size: 16px;
 }
 .room-input {
   position: relative;
 }
 .room-input > span {
   position: absolute;
-  left: 17px;
-  top: 16px;
-  color: var(--accent);
+  inset-inline-start: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
 }
 .room-input input {
-  padding-left: 35px;
+  padding-inline-start: 33px;
 }
 .primary {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
   background: var(--button-primary-fill);
   color: var(--on-button);
-  border-radius: 12px;
-  font-size: 13px;
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: 600;
-  padding: 16px 20px;
+  padding: 12px 16px;
 }
 .primary:hover:not(:disabled) {
   background: color-mix(
@@ -299,40 +200,11 @@ input:focus {
     var(--button-primary-fill) 85%,
     var(--text-primary)
   );
-  box-shadow: 0 4px 20px color-mix(in srgb, var(--accent) 9%, transparent);
-  transform: translateY(-1px);
 }
 .join-card .primary {
   width: 100%;
-  margin-top: 25px;
-}
-.primary > span {
-  font-size: 20px;
-  line-height: 1;
-}
-.card-foot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 25px;
-}
-.card-foot .status-dot {
-  width: 4px;
-  height: 4px;
-}
-.landing footer {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  color: var(--muted);
-  border-top: 1px solid var(--line);
-  padding-top: 23px;
-}
-.landing footer .accent {
-  margin-left: 7px;
+  min-height: 46px;
+  margin-top: 24px;
 }
 .alert {
   border: 1px solid color-mix(in srgb, var(--status-idle) 25%, transparent);
@@ -344,7 +216,6 @@ input:focus {
   border-radius: 12px;
   margin-bottom: 16px;
   overflow-wrap: anywhere;
-  animation: appear 0.3s both;
 }
 .loading {
   min-height: 100dvh;
@@ -367,41 +238,22 @@ input:focus {
   align-items: center;
   flex-direction: column;
   padding: 25px 0;
-  gap: 35px;
+  gap: 24px;
+  background: var(--background-secondary);
 }
 .rail .brand-icon {
   width: 39px;
   height: 39px;
-}
-.rail-room {
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-  color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 13%, transparent);
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  font-size: 21px;
-}
-.rail-bottom {
-  margin-top: auto;
-  color: var(--accent);
 }
 .chat-main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(
-    ellipse at 50% 25%,
-    color-mix(in srgb, var(--accent) 5%, transparent),
-    transparent 65%
-  );
 }
 .chat-header {
   background: var(--background-header-primary);
-  height: 103px;
+  height: 68px;
   flex-shrink: 0;
   padding: 0 36px;
   display: flex;
@@ -411,14 +263,13 @@ input:focus {
   gap: 12px;
 }
 .chat-header h1 {
-  font-size: 23px;
-  font-weight: 500;
-  margin: 8px 0 0;
-  letter-spacing: -0.7px;
-  overflow-wrap: anywhere;
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: -0.02em;
 }
-.chat-header .eyebrow {
-  font-size: 8px;
+.chat-header h1 span {
+  color: var(--muted);
 }
 .subtle {
   background: var(--background-secondary);
@@ -437,12 +288,6 @@ input:focus {
   align-items: center;
   white-space: nowrap;
 }
-.member-toggle > span {
-  display: none;
-}
-.offline {
-  background: var(--status-offline);
-}
 .message-scroll {
   flex: 1;
   min-height: 0;
@@ -452,82 +297,23 @@ input:focus {
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
-.room-welcome {
-  min-height: calc(100% - 38px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  text-align: center;
-  padding: 30px 0;
-  animation: appear 0.5s both;
-}
-.welcome-symbol {
+.room-empty {
+  min-height: calc(100% - 27px);
   display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  font-size: 36px;
-  font-weight: 400;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--accent) 8%, transparent),
-    color-mix(in srgb, var(--accent) 2%, transparent)
-  );
-  border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
-  border-radius: 23px;
-  color: var(--accent);
-  margin-bottom: 26px;
-  transform: rotate(-6deg);
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  padding: 24px 0;
 }
-.room-welcome .eyebrow {
-  font-size: 8px;
+.room-empty h2 {
+  font-size: 19px;
+  font-weight: 600;
+  margin: 0 0 6px;
 }
-.room-welcome h2 {
-  font-size: 30px;
-  font-weight: 500;
-  letter-spacing: -1px;
-  margin: 16px 0 10px;
-  overflow-wrap: anywhere;
-  max-width: 100%;
-}
-.room-welcome p {
-  max-width: 325px;
-  font-size: 13px;
-  line-height: 1.8;
+.room-empty p {
+  font-size: 14px;
   color: var(--muted);
   margin: 0;
-}
-.welcome-rule {
-  font-size: 9px;
-  color: var(--muted);
-  margin-top: 36px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.welcome-rule:before,
-.welcome-rule:after {
-  content: "";
-  height: 1px;
-  width: 30px;
-  background: var(--line);
-}
-.room-welcome.compact {
-  min-height: 0;
-  padding: 15px 0 35px;
-}
-.compact .welcome-symbol {
-  width: 45px;
-  height: 45px;
-  font-size: 24px;
-  margin-bottom: 15px;
-}
-.compact h2 {
-  font-size: 23px;
-}
-.compact .welcome-rule {
-  margin-top: 20px;
 }
 .message {
   display: flex;
@@ -542,8 +328,8 @@ input:focus {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 10px;
-  margin: 0 3px 7px;
+  font-size: 12px;
+  margin: 0 3px 6px;
 }
 .message-meta > span {
   font-weight: 600;
@@ -551,7 +337,7 @@ input:focus {
 }
 .message-meta time {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 .bubble {
   color: var(--text-chat);
@@ -560,13 +346,12 @@ input:focus {
   overflow-wrap: anywhere;
   padding: 13px 17px;
   border: 1px solid var(--line);
-  border-radius: 3px 15px 15px;
+  border-radius: 10px;
   background: var(--background-tertiary);
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: 14px;
+  line-height: 1.55;
 }
 .mine .bubble {
-  border-radius: 15px 3px 15px 15px;
   background: var(--accent);
   color: var(--on-accent);
   border-color: var(--accent);
@@ -613,9 +398,9 @@ input:focus {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
-  padding: 11px 4px 0;
+  padding: 8px 2px 0;
 }
 .members-panel {
   width: 280px;
@@ -630,27 +415,26 @@ input:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 30px;
+  margin-bottom: 16px;
 }
-.members-heading .eyebrow {
-  width: 100%;
-  justify-content: space-between;
-  font-size: 9px;
-}
-.members-heading .eyebrow > span {
-  background: var(--background-tertiary);
-  border-radius: 5px;
-  padding: 4px 7px;
-  color: var(--accent);
-  letter-spacing: 0;
+.members-heading h2,
+.sidebar-recents h2,
+.recent-rooms h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
 }
 .member {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
 }
 .avatar {
+  display: grid;
+  place-items: center;
+  background: var(--background-tertiary);
+  color: var(--text-secondary);
   position: relative;
   flex-shrink: 0;
   width: 37px;
@@ -674,8 +458,8 @@ input:focus {
 .member small {
   display: block;
   color: var(--muted);
-  font-size: 9px;
-  margin-top: 5px;
+  font-size: 11px;
+  margin-top: 2px;
 }
 .roster {
   overflow-y: auto;
@@ -687,32 +471,8 @@ input:focus {
   line-height: 1.8;
   color: var(--muted);
 }
-.room-note {
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  background: linear-gradient(135deg, var(--background-tertiary), var(--panel));
-  padding: 20px;
-  margin-top: 20px;
-}
-.room-note > span {
-  font-size: 25px;
-  color: var(--accent);
-}
-.room-note h3 {
-  font-size: 15px;
-  line-height: 1.5;
-  font-weight: 500;
-  letter-spacing: -0.2px;
-  margin: 14px 0 9px;
-}
-.room-note p {
-  font-size: 10px;
-  line-height: 1.9;
-  color: var(--text-secondary);
-  margin: 0;
-}
 .leave-link {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   padding-top: 25px;
   margin-top: 24px;
@@ -721,12 +481,8 @@ input:focus {
 .leave-link:hover {
   color: var(--accent);
 }
-.drawer-close,
-.drawer-overlay {
+.drawer-close {
   display: none;
-}
-.enter {
-  animation: appear 0.55s both;
 }
 @keyframes appear {
   from {
@@ -743,22 +499,7 @@ input:focus {
     opacity: 0.35;
   }
 }
-@media (min-width: 1500px) {
-  .landing-grid {
-    gap: 15%;
-  }
-}
 @media (max-width: 1000px) {
-  .landing-grid {
-    grid-template-columns: 1fr 390px;
-    gap: 5%;
-  }
-  .intro h1 {
-    font-size: 63px;
-  }
-  .join-card {
-    padding: 28px;
-  }
   .members-panel {
     width: 235px;
     padding: 30px 20px;
@@ -774,110 +515,6 @@ input:focus {
   }
   .rail {
     width: 65px;
-  }
-}
-@media (max-width: 760px) {
-  .landing {
-    padding: 24px;
-  }
-  .landing-grid {
-    grid-template-columns: 1fr;
-    padding: 45px 0;
-    gap: 35px;
-  }
-  .intro h1 {
-    font-size: 56px;
-    letter-spacing: -3px;
-    margin: 20px 0;
-  }
-  .intro > p {
-    max-width: 440px;
-    font-size: 14px;
-  }
-  .intro-features {
-    margin-top: 20px;
-  }
-  .conversation-preview {
-    display: none;
-  }
-  .join-card {
-    max-width: 480px;
-    width: 100%;
-    justify-self: center;
-  }
-  .brand-tag {
-    font-size: 10px;
-  }
-  .landing footer {
-    font-size: 9px;
-    gap: 20px;
-  }
-  .rail {
-    display: none;
-  }
-  .chat-header {
-    height: 85px;
-    padding: 0 20px;
-  }
-  .chat-header h1 {
-    font-size: 20px;
-  }
-  .chat-header .eyebrow {
-    font-size: 7px;
-    letter-spacing: 1px;
-  }
-  .member-toggle > span {
-    display: inline;
-  }
-  .members-panel {
-    position: fixed;
-    inset: 0 0 0 auto;
-    z-index: 30;
-    width: 280px;
-    max-width: 85vw;
-    transform: translateX(100%);
-    transition: transform 0.3s;
-    visibility: hidden;
-  }
-  .members-panel.open {
-    transform: translateX(0);
-    visibility: visible;
-  }
-  .drawer-overlay {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: #0009;
-    backdrop-filter: blur(4px);
-    z-index: 20;
-    animation: appear 0.2s;
-  }
-  .drawer-close {
-    display: block;
-    font-size: 20px;
-    padding: 2px 9px;
-    margin-left: 18px;
-  }
-  .message-scroll {
-    padding: 20px 18px 0;
-  }
-  .composer-wrap {
-    padding: 12px 16px max(15px, env(safe-area-inset-bottom));
-  }
-  .room-welcome h2 {
-    font-size: 27px;
-  }
-  .bubble {
-    max-width: 90%;
-  }
-  .composer-caption {
-    font-size: 8px;
-  }
-  .room-welcome p {
-    font-size: 12px;
-  }
-  .eyebrow {
-    font-size: 9px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -996,13 +633,13 @@ input:focus {
   flex-shrink: 0;
 }
 .brand .settings-trigger {
-  margin-left: 7px;
+  margin-left: auto;
 }
 .settings-dialog {
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 24px;
+  border-radius: 16px;
   width: min(580px, calc(100vw - 28px));
   max-height: calc(100dvh - 40px);
   padding: 0;
@@ -1029,7 +666,7 @@ input:focus {
   font-size: 28px;
   font-weight: 500;
   letter-spacing: -1px;
-  margin: 8px 0 0;
+  margin: 0;
 }
 .settings-heading > button {
   font-size: 22px;
@@ -1100,12 +737,6 @@ input:focus {
   color: var(--muted);
   margin-top: 5px;
 }
-.theme-custom-symbol {
-  display: block;
-  color: var(--accent);
-  font-size: 26px;
-  margin-bottom: 9px;
-}
 .theme-import-row {
   display: flex;
   align-items: center;
@@ -1159,9 +790,6 @@ input:focus {
   padding-top: 22px;
   border-top: 1px solid var(--line);
 }
-.recent-rooms .eyebrow {
-  font-size: 8px;
-}
 .recent-rooms > div {
   display: flex;
   flex-wrap: wrap;
@@ -1170,9 +798,9 @@ input:focus {
 }
 .room-chip {
   display: flex;
-  gap: 12px;
   align-items: center;
-  font-size: 11px;
+  min-height: 36px;
+  font-size: 13px;
   border: 1px solid var(--line);
   color: var(--text-secondary);
   background: var(--background-secondary);
@@ -1181,9 +809,6 @@ input:focus {
 }
 .room-chip:hover {
   border-color: var(--accent);
-  color: var(--accent);
-}
-.room-chip > span {
   color: var(--accent);
 }
 .rail-recents {
@@ -1211,9 +836,8 @@ input:focus {
   padding-top: 20px;
   margin-top: 12px;
 }
-.sidebar-recents .eyebrow {
-  font-size: 9px;
-  margin-bottom: 12px;
+.sidebar-recents h2 {
+  margin-bottom: 8px;
 }
 .sidebar-recents a {
   display: flex;
@@ -1225,24 +849,12 @@ input:focus {
 .sidebar-recents a:hover {
   color: var(--accent);
 }
-.status-dot {
-  background: var(--status-online);
-}
-.status-dot.offline {
-  background: var(--status-offline);
-}
 @media (max-width: 520px) {
   .settings-content {
     padding: 22px;
   }
   .theme-options {
     grid-template-columns: repeat(2, 1fr);
-  }
-  .brand-tag {
-    display: none;
-  }
-  .brand .settings-trigger {
-    margin-left: auto;
   }
   .chat-header {
     padding-inline: 14px;
@@ -1307,9 +919,6 @@ input:focus {
   flex: 1 0 auto;
   overflow: visible;
 }
-.room-drawer .room-note {
-  margin-top: 24px;
-}
 .room-drawer .sidebar-recents a,
 .room-drawer .leave-link {
   min-height: 44px;
@@ -1337,97 +946,12 @@ html:has(dialog[open]) {
 }
 @media (max-width: 760px),
   (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
-  .landing {
-    padding: max(20px, env(safe-area-inset-top))
-      max(18px, env(safe-area-inset-right))
-      max(22px, env(safe-area-inset-bottom))
-      max(18px, env(safe-area-inset-left));
-  }
   .rail {
     display: none;
-  }
-  .landing-grid {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 28px 0 32px;
-    gap: 25px;
-    min-width: 0;
-  }
-  .intro {
-    min-width: 0;
-  }
-  .intro h1 {
-    font-size: clamp(36px, 9vw, 56px);
-    line-height: 1.06;
-    letter-spacing: -2px;
-    margin: 16px 0;
-  }
-  .intro h1 br:first-of-type {
-    display: none;
-  }
-  .intro > p {
-    font-size: 14px;
-    line-height: 1.7;
-    margin-bottom: 0;
-  }
-  .intro-features {
-    flex-wrap: wrap;
-    gap: 10px 20px;
-    margin-top: 16px;
-    font-size: 12px;
-  }
-  .intro .eyebrow {
-    font-size: 9px;
-    letter-spacing: 1.2px;
-  }
-  .join-card {
-    padding: 24px;
-    min-width: 0;
-    border-radius: 20px;
-  }
-  .card-symbol {
-    display: none;
-  }
-  .join-card h2 {
-    font-size: 25px;
-    margin-top: 12px;
-  }
-  .join-card > p {
-    font-size: 13px;
-    margin-bottom: 22px;
-  }
-  .join-card label {
-    font-size: 14px;
-    margin-top: 18px;
-  }
-  .join-card label > span {
-    font-size: 11px;
   }
   input,
   .composer input {
     font-size: 16px;
-  }
-  .join-card input {
-    min-height: 50px;
-  }
-  .join-card .primary {
-    min-height: 50px;
-    font-size: 15px;
-  }
-  .room-input > span {
-    top: 17px;
-  }
-  .card-foot {
-    font-size: 11px;
-    line-height: 1.6;
-  }
-  .landing footer {
-    flex-wrap: wrap;
-    gap: 10px;
-    font-size: 11px;
-    line-height: 1.6;
-  }
-  .recent-rooms .eyebrow {
-    font-size: 9px;
   }
   .room-chip {
     min-height: 44px;
@@ -1456,19 +980,14 @@ html:has(dialog[open]) {
   }
   .chat-header {
     height: auto;
-    min-height: 76px;
+    min-height: 64px;
     padding: calc(10px + env(safe-area-inset-top))
       max(12px, env(safe-area-inset-right)) 10px
       max(12px, env(safe-area-inset-left));
     gap: 10px;
   }
-  .chat-header .eyebrow {
-    font-size: 8px;
-    letter-spacing: 1px;
-  }
   .chat-header h1 {
     font-size: 19px;
-    margin-top: 5px;
   }
   .settings-trigger {
     min-width: 44px;
@@ -1486,26 +1005,6 @@ html:has(dialog[open]) {
   .message-scroll {
     padding: 16px max(14px, env(safe-area-inset-right)) 0
       max(14px, env(safe-area-inset-left));
-  }
-  .room-welcome {
-    padding: 22px 0;
-  }
-  .welcome-symbol {
-    height: 58px;
-    width: 58px;
-    font-size: 29px;
-    margin-bottom: 20px;
-  }
-  .room-welcome h2 {
-    font-size: 25px;
-  }
-  .room-welcome p {
-    font-size: 14px;
-  }
-  .welcome-rule {
-    font-size: 10px;
-    margin-top: 24px;
-    gap: 9px;
   }
   .bubble {
     font-size: 15px;
@@ -1653,9 +1152,6 @@ html:has(dialog[open]) {
   }
 }
 @media (max-width: 380px) {
-  .chat-header .eyebrow {
-    display: none;
-  }
   .chat-header {
     gap: 7px;
   }
@@ -1671,12 +1167,6 @@ html:has(dialog[open]) {
     font-size: 11px;
     padding-inline: 7px;
   }
-  .member-toggle > span {
-    display: none;
-  }
-  .join-card {
-    padding: 20px;
-  }
   .composer-caption > span:first-child {
     max-width: 65%;
   }
@@ -1688,18 +1178,12 @@ html:has(dialog[open]) {
     padding-top: 5px;
     padding-bottom: 5px;
   }
-  .chat-header .eyebrow,
   .composer-caption {
     display: none;
   }
   .composer-wrap {
     padding-top: 6px;
     padding-bottom: max(6px, env(safe-area-inset-bottom));
-  }
-  .room-welcome .welcome-symbol,
-  .room-welcome .eyebrow,
-  .welcome-rule {
-    display: none;
   }
 }
 
@@ -1778,12 +1262,6 @@ html:has(dialog[open]) {
   font-size: 13px;
   font-weight: 600;
 }
-.custom-emoji-entry p {
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--muted);
-  margin: 9px 0 12px;
-}
 .custom-emoji-entry input {
   font-size: 16px;
 }
@@ -1798,6 +1276,8 @@ html:has(dialog[open]) {
   overflow-wrap: anywhere;
 }
 .custom-emoji-entry .emoji-note {
+  line-height: 1.6;
+  color: var(--muted);
   font-size: 11px;
   margin-bottom: 0;
 }

@@ -56,10 +56,7 @@ export function SettingsMenu() {
       >
         <div className="settings-content">
           <header className="settings-heading">
-            <div>
-              <span className="eyebrow">MAKE IT YOURS</span>
-              <h2 id={heading}>Settings</h2>
-            </div>
+            <h2 id={heading}>Settings</h2>
             <button
               className="subtle"
               aria-label="Close settings"
@@ -70,7 +67,6 @@ export function SettingsMenu() {
           </header>
           <section>
             <h3>Appearance</h3>
-            <p>A familiar space, in your favorite colors.</p>
             <div className="theme-options">
               {builtInThemes.map((theme) => (
                 <button
@@ -97,12 +93,11 @@ export function SettingsMenu() {
                   aria-pressed={preferences.theme === "custom"}
                   onClick={() => savePreferences({ theme: "custom" })}
                 >
-                  <span className="theme-custom-symbol">✦</span>
                   <strong>
                     {customTheme.name}
                     <span>{preferences.theme === "custom" ? "✓" : ""}</span>
                   </strong>
-                  <small>Your imported CSS theme</small>
+                  <small>Imported CSS</small>
                 </button>
               )}
             </div>
@@ -135,19 +130,18 @@ export function SettingsMenu() {
             />
             <div className="theme-import-row">
               <button className="subtle" onClick={() => file.current?.click()}>
-                ＋ Import .css theme
+                Import CSS theme
               </button>
               <a href="/themes/Nord.css" download="Nord.css">
-                Download Nord template ↗
+                Download Nord template
               </a>
             </div>
             <p className="settings-hint">
-              Use Nord.css’s :root variables. Colors and fonts are applied
-              locally.
+              Use the color and font variables from the Nord template.
             </p>
           </section>
           <section className="settings-storage">
-            <h3>Remembered on this device</h3>
+            <h3>Local storage</h3>
             <p>
               Your name, last room, recent rooms and theme use cookies. Chat
               history and imported themes use browser storage.
@@ -157,9 +151,8 @@ export function SettingsMenu() {
               <span>{messageCount} saved messages</span>
             </div>
             <p className="settings-hint">
-              Up to 100 messages per room across 10 rooms, within a local size
-              limit. Oldest messages are removed as storage fills. History is
-              private to this browser, not synced between devices.
+              This browser keeps up to 100 messages per room across 10 rooms.
+              When storage fills, HiChat removes the oldest messages.
             </p>
           </section>
           {(warning || error) && (
@@ -168,7 +161,7 @@ export function SettingsMenu() {
             </div>
           )}
           <section className="settings-reset">
-            <h3>A fresh start</h3>
+            <h3>Reset HiChat</h3>
             <p>
               Clear HiChat cookies, chat history, recent rooms and custom
               themes. You’ll return to the home screen.
