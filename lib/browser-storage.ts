@@ -208,19 +208,26 @@ export function rememberRoom(username: string, room: string) {
   });
 }
 export function appendHistory(message: Message) {
+  if (message) appendMessages(message.room, [message]);
+}
+export function appendMessages(room: string, messages: Message[]) {
+  if (!validRoom(room) || !messages.length) return;
   const current = getSnapshot();
-  if (!validRoom(message.room) || !validMessage(message, message.room)) return;
-  const previous = Object.hasOwn(current.histories, message.room)
-    ? current.histories[message.room]
-    : [];
-  if (previous.some((item) => item.id === message.id)) return;
+  const previous = current.histories[room] ?? [];
+  const ids = new Set(previous.map((message) => message.id));
+  const incoming = messages.filter((message) => {
+    if (!validMessage(message, room) || ids.has(message.id)) return false;
+    ids.add(message.id);
+    return true;
+  });
+  if (!incoming.length) return;
   const histories = trimHistories({
     ...Object.fromEntries(
-      Object.entries(current.histories).filter(
-        ([room]) => room !== message.room,
-      ),
+      Object.entries(current.histories).filter(([name]) => name !== room),
     ),
-    [message.room]: [...previous, message],
+    [room]: [...previous, ...incoming].sort((a, b) =>
+      (Date.parse(a.timestamp) || 0) - (Date.parse(b.timestamp) || 0),
+    ),
   });
   state = { ...current, histories };
   try {

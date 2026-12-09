@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Pusher, { type PresenceChannel } from "pusher-js";
@@ -12,18 +12,19 @@ import { GifPicker } from "@/components/gif-picker";
 import type { ChatGif } from "@/lib/gifs";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { BrandMark } from "@/components/brand-mark";
+import { ChatIcon } from "@/components/chat-icon";
+import { clientId, connectLocalRoom } from "@/lib/room-client";
+import { useVoiceCall } from "@/lib/use-voice-call";
+import type { IncomingCallSignal } from "@/lib/local-chat";
 import { SettingsMenu } from "@/components/settings-menu";
 import {
   appendHistory,
+  appendMessages,
   rememberRoom,
   useBrowserState,
 } from "@/lib/browser-storage";
 
 type Members = { each: (callback: (member: { id: string }) => void) => void };
-const configured = Boolean(
-  process.env.NEXT_PUBLIC_PUSHER_KEY && process.env.NEXT_PUBLIC_PUSHER_CLUSTER,
-);
-
 const emptyMessages: Message[] = [];
 const timeFormat = new Intl.DateTimeFormat(undefined, {
   hour: "numeric",
@@ -31,7 +32,7 @@ const timeFormat = new Intl.DateTimeFormat(undefined, {
 });
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
-export function RoomView({ roomId, username }: { roomId: string; username: string }) {
+export function RoomView({ roomId, username, usePusher }: { roomId: string; username: string; usePusher: boolean }) {
   const router = useRouter();
   const { histories, preferences, warning } = useBrowserState();
   const messages = Object.hasOwn(histories, roomId)
@@ -50,13 +51,23 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
   const preparation = useRef(0);
   const [connectionState, setConnectionState] = useState<
     "connecting" | "online" | "offline"
-  >(configured ? "connecting" : "offline");
+  >("connecting");
   const connected = connectionState === "online";
   const [members, setMembers] = useState<string[]>([]);
   const [typing, setTyping] = useState<string[]>([]);
   const membersDialog = useRef<HTMLDialogElement>(null);
   const roomsDialog = useRef<HTMLDialogElement>(null);
   const shell = useRef<HTMLElement>(null);
+  const inviteDialog = useRef<HTMLDialogElement>(null);
+  const searchDialog = useRef<HTMLDialogElement>(null);
+  const [inviteUrl, setInviteUrl] = useState("");
+  const [inviteStatus, setInviteStatus] = useState("");
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLowerCase();
+  const matches = normalizedQuery ? messages.filter((message) =>
+    [message.text, message.user, message.image?.name, message.gif?.title]
+      .some((value) => value?.toLowerCase().includes(normalizedQuery)),
+  ).slice().reverse() : [];
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const channel = useRef<PresenceChannel | null>(null);
@@ -66,10 +77,43 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
   const follow = useRef(true);
   const [showLatest, setShowLatest] = useState(false);
   const sendingRef = useRef(false);
+  const local = useRef<ReturnType<typeof connectLocalRoom> | null>(null);
+  const audio = useRef<HTMLAudioElement>(null);
+  const voice = useVoiceCall(audio, async (to, signal) => {
+    if (!local.current) throw new Error("Voice chat is unavailable");
+    await local.current.signal(to, signal);
+  });
+  const onVoiceUpdate = useEffectEvent((roster: string[], signals: IncomingCallSignal[]) => {
+    voice.checkPresence(roster);
+    signals.forEach(voice.receive);
+  });
+  const takenUrl = `/?error=taken&room=${encodeURIComponent(roomId)}`;
 
   useEffect(() => {
-    rememberRoom(username, roomId);
-    if (!configured) return;
+    if (usePusher) return;
+    const session = connectLocalRoom(roomId, username, {
+      onState: (state) => {
+        setConnectionState(state);
+        if (state === "online") rememberRoom(username, roomId);
+        else setTyping([]);
+      },
+      onUpdate: (data) => {
+        setMembers(data.members);
+        setTyping(data.typing);
+        appendMessages(roomId, data.messages);
+        onVoiceUpdate(data.members, data.signals);
+      },
+      onTaken: () => router.replace(takenUrl),
+    });
+    local.current = session;
+    return () => {
+      session.close();
+      local.current = null;
+    };
+  }, [roomId, username, usePusher, router, takenUrl]);
+
+  useEffect(() => {
+    if (!usePusher) return;
     const receiver = createImageReceiver();
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
     const client = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY!, {
@@ -97,13 +141,14 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
     room.bind("pusher:subscription_succeeded", (roster: Members) => {
       const names: string[] = [];
       roster.each((member) => names.push(member.id));
+      rememberRoom(username, roomId);
       setMembers(names);
       setConnectionState("online");
       setError("");
     });
     room.bind("pusher:subscription_error", ({ status }: { status: number }) => {
       setConnectionState("offline");
-      if (status === 403) router.replace("/?error=taken");
+      if (status === 403) router.replace(takenUrl);
       else
         setError(
           "Unable to join this room. Check your connection and try reloading.",
@@ -149,7 +194,7 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
       client.unsubscribe(room.name);
       client.disconnect();
     };
-  }, [roomId, username, router]);
+  }, [roomId, username, router, takenUrl, usePusher]);
 
   useLayoutEffect(() => {
     const viewport = scroll.current;
@@ -230,7 +275,7 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
       if (attempt === preparation.current) {
         setAttachment({
           file,
-          id: `${crypto.randomUUID()}.${data.startsWith("data:image/gif") ? "gif" : "webp"}`,
+          id: `${clientId()}.${data.startsWith("data:image/gif") ? "gif" : "webp"}`,
           data,
         });
         setGif(null);
@@ -278,6 +323,7 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
         body: JSON.stringify({
           room: roomId,
           user: username,
+          token: local.current?.token,
           text,
           image,
           ...(draftGif ? { gif: draftGif } : {}),
@@ -327,6 +373,12 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
       ? "Connecting…"
       : "Offline";
 
+  function showInvite() {
+    setInviteUrl(new URL(`/room/${encodeURIComponent(roomId)}`, location.origin).href);
+    setInviteStatus("");
+    inviteDialog.current?.showModal();
+  }
+
   function renderRoomList() {
     return (
       <nav className="room-list" aria-label="Rooms">
@@ -363,7 +415,7 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
           <span>HiChat</span>
         </div>
         <div className="room-list-heading">
-          <h2>Rooms</h2>
+          <h2>Conversations</h2>
           <Link href="/" className="icon-button" aria-label="Join or create a room" title="Join or create a room">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
@@ -373,7 +425,7 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
         {renderRoomList()}
         <div className="sidebar-profile">
           <span className="avatar" aria-hidden="true">{username.charAt(0).toUpperCase()}</span>
-          <strong>{username}</strong>
+          <div><strong>{username}</strong><small>Your profile</small></div>
         </div>
       </aside>
       <section className="chat-main" aria-label={`Room ${roomId}`}>
@@ -401,6 +453,9 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
             </span>
           </div>
           <div className="header-actions">
+            <button type="button" className="icon-button" title="Search messages" aria-label="Search messages" aria-haspopup="dialog" onClick={() => searchDialog.current?.showModal()}>
+              <ChatIcon name="search" />
+            </button>
             <button
               type="button"
               className="icon-button member-toggle"
@@ -415,9 +470,38 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
                 <circle cx="9" cy="8" r="4" />
               </svg>
             </button>
+            <button type="button" className="invite-button" onClick={showInvite} aria-label="Invite to room" title="Invite to room" aria-haspopup="dialog">
+              <ChatIcon name="invite" size={19} />
+              <span>Invite</span>
+            </button>
             <SettingsMenu />
           </div>
         </header>
+        <audio ref={audio} autoPlay aria-hidden="true" hidden />
+        {voice.call && (
+          <div className="call-strip">
+            <span className="call-icon"><ChatIcon name="phone" size={18} /></span>
+            <div className="call-description" role="status">
+              <strong>{voice.call.name}</strong>
+              <span>{{
+                incoming: "Incoming voice call",
+                dialing: "Calling…",
+                connecting: "Connecting audio…",
+                active: voice.call.muted ? "Microphone muted" : "Voice call in progress",
+              }[voice.call.phase]}</span>
+            </div>
+            {voice.needsPlayback && <button type="button" className="subtle" onClick={() => void voice.playAudio()}>Play audio</button>}
+            {voice.call.phase === "incoming" && <button type="button" className="primary" onClick={voice.accept}>Accept</button>}
+            {voice.call.phase === "active" && <button type="button" className="subtle" onClick={voice.mute}>{voice.call.muted ? "Unmute" : "Mute"}</button>}
+            <button type="button" className="call-end" onClick={voice.hangUp}>{voice.call.phase === "incoming" ? "Decline" : "End call"}</button>
+          </div>
+        )}
+        {voice.notice && (
+          <div className="call-strip call-notice">
+            <span role="status">{voice.notice}</span>
+            <button type="button" className="icon-button" aria-label="Dismiss call notice" onClick={voice.dismiss}><ChatIcon name="close" size={16} /></button>
+          </div>
+        )}
         <div
           className="message-scroll"
           ref={scroll}
@@ -430,9 +514,10 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
           <div className="message-feed" ref={feed}>
             {messages.length === 0 ? (
               <div className="room-empty">
-                <span className="room-tile" aria-hidden="true">#</span>
-                <h2>No messages yet</h2>
-                <p>Share <strong>#{roomId}</strong> to invite someone.</p>
+                <span className="empty-icon"><ChatIcon name="chat" size={28} /></span>
+                <h2>Start the conversation</h2>
+                <p>Send the first message in <strong>#{roomId}</strong> or invite someone to join.</p>
+                <button type="button" className="subtle empty-invite" onClick={showInvite}><ChatIcon name="invite" size={17} /> Invite to room</button>
               </div>
             ) : (
               <div className="message-list">
@@ -454,7 +539,7 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
                       {validDate && !sameDay && (
                         <div className="message-day">{dateFormat.format(date)}</div>
                       )}
-                      <article className={`message${mine ? " mine" : ""}`}>
+                      <article id={`message-${message.id}`} tabIndex={-1} className={`message${mine ? " mine" : ""}`}>
                         {!mine && !grouped && (
                           <span className="avatar message-avatar" aria-hidden="true">
                             {message.user.charAt(0).toUpperCase()}
@@ -499,8 +584,8 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
               Jump to latest <span aria-hidden="true">↓</span>
             </button>
           )}
-          {!configured && (
-            <p className="offline-notice">Live chat is unavailable on this server.</p>
+          {connectionState === "offline" && !error && (
+            <p className="offline-notice" role="status">Connection lost. Reconnecting…</p>
           )}
           {(error || warning) && (
             <div className="alert" role="alert">
@@ -568,7 +653,7 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
             <textarea
               ref={messageInput}
               aria-label={`Message ${roomId}`}
-              placeholder={connected ? "Message…" : "Chat offline"}
+              placeholder={`Message #${roomId}`}
               value={input}
               rows={1}
               enterKeyHint="send"
@@ -587,10 +672,11 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
                 setInput(event.target.value);
                 if (
                   connected &&
-                  channel.current &&
+                  event.target.value.trim() &&
                   Date.now() - typingAt.current > 1000
                 ) {
-                  channel.current.trigger("client-typing", { user: username });
+                  local.current?.typing();
+                  channel.current?.trigger("client-typing", { user: username });
                   typingAt.current = Date.now();
                 }
               }}
@@ -714,12 +800,83 @@ export function RoomView({ roomId, username }: { roomId: string; username: strin
                     <strong>{name}</strong>
                     {name === username && <small>You</small>}
                   </div>
+                  {!usePusher && name !== username && (
+                    <button
+                      type="button"
+                      className="icon-button member-call"
+                      disabled={Boolean(voice.call)}
+                      aria-label={`Call ${name}`}
+                      title={`Call ${name}`}
+                      onClick={() => {
+                        membersDialog.current?.close();
+                        if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === "undefined") {
+                          setError("Voice calls need HTTPS or localhost and a WebRTC-compatible browser.");
+                          return;
+                        }
+                        voice.dial(name);
+                      }}
+                    >
+                      <ChatIcon name="phone" size={17} />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
           ) : (
             <p className="muted">{connectionState === "connecting" ? "Connecting…" : "Member list unavailable."}</p>
           )}
+        </div>
+      </dialog>
+      <dialog className="chat-dialog" ref={inviteDialog} aria-labelledby="invite-heading" onClick={(event) => {
+        if (event.target === event.currentTarget) inviteDialog.current?.close();
+      }}>
+        <div className="chat-dialog-content">
+          <div className="drawer-heading">
+            <h2 id="invite-heading">Invite to #{roomId}</h2>
+            <button type="button" className="icon-button" aria-label="Close invite" onClick={() => inviteDialog.current?.close()}><ChatIcon name="close" /></button>
+          </div>
+          <p>Anyone with the link can join using their own display name.</p>
+          <label className="sr-only" htmlFor="invite-link">Room invite link</label>
+          <div className="invite-copy">
+            <input id="invite-link" readOnly value={inviteUrl} onFocus={(event) => event.currentTarget.select()} />
+            <button type="button" className="primary" onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(inviteUrl);
+                setInviteStatus("Link copied.");
+              } catch {
+                document.getElementById("invite-link")?.focus();
+                setInviteStatus("Select and copy the link above.");
+              }
+            }}>Copy link</button>
+          </div>
+          <div className="invite-status" role="status">{inviteStatus}</div>
+        </div>
+      </dialog>
+      <dialog className="chat-dialog" ref={searchDialog} aria-labelledby="search-heading" onClick={(event) => {
+        if (event.target === event.currentTarget) searchDialog.current?.close();
+      }}>
+        <div className="chat-dialog-content">
+          <div className="drawer-heading">
+            <h2 id="search-heading">Search #{roomId}</h2>
+            <button type="button" className="icon-button" aria-label="Close search" onClick={() => searchDialog.current?.close()}><ChatIcon name="close" /></button>
+          </div>
+          <input autoFocus type="search" aria-label="Search saved messages" placeholder="Message, sender, or attachment" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <p role="status">{normalizedQuery ? `${matches.length} ${matches.length === 1 ? "match" : "matches"}` : "Search messages saved in this browser."}</p>
+          <ul className="message-results">
+            {matches.map((message) => (
+              <li key={message.id}>
+                <button type="button" onClick={() => {
+                  searchDialog.current?.close();
+                  const target = document.getElementById(`message-${message.id}`);
+                  target?.scrollIntoView({ block: "center" });
+                  target?.focus({ preventScroll: true });
+                }}>
+                  <strong>{message.user}</strong>
+                  <span>{message.text || message.image?.name || message.gif?.title || "Attachment"}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       </dialog>
     </main>

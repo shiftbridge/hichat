@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { ChatIcon } from "@/components/chat-icon";
 import { BrandMark } from "@/components/brand-mark";
 import { SettingsMenu } from "@/components/settings-menu";
 import { useBrowserState } from "@/lib/browser-storage";
@@ -14,7 +15,9 @@ function Entry() {
   const [draftName, setDraftName] = useState<string | null>(null);
   const [draftRoom, setDraftRoom] = useState<string | null>(null);
   const name = draftName ?? preferences.username;
-  const roomName = draftRoom ?? preferences.room;
+  const invitedRoom = params.get("room");
+  const validInvite = invitedRoom && /^[a-z0-9_-]{1,20}$/.test(invitedRoom) ? invitedRoom : null;
+  const roomName = draftRoom ?? validInvite ?? preferences.room;
   const normalizedRoom = roomName.trim().toLowerCase();
   useEffect(() => {
     const handlePageShow = () => setJoining(false);
@@ -34,9 +37,27 @@ function Entry() {
         </div>
       </header>
       <div className="landing-content">
+        <section className="landing-intro" aria-labelledby="landing-heading">
+          <h1 id="landing-heading">A room for <em>every conversation.</em></h1>
+          <p>Start a group chat, share a link, and talk in real time. Anyone can join with a display name.</p>
+          <div className="conversation-preview" aria-hidden="true">
+            <div className="preview-header">
+              <span className="room-tile">#</span>
+              <div><strong>weekend-plans</strong><small><i className="status-dot" /> 2 online</small></div>
+            </div>
+            <div className="preview-conversation">
+              <div className="preview-sender">
+                <span className="avatar">J</span>
+                <div><span>Jess</span><div className="bubble">Coffee on Saturday? ☕</div></div>
+              </div>
+              <div className="preview-mine"><div className="bubble">I’m in! How about 10?</div></div>
+            </div>
+          </div>
+        </section>
         <section className="join-card">
-          <h1>Join a room</h1>
-          <p>Enter a room name to join or create it. No account needed.</p>
+          <span className="join-icon"><ChatIcon name="chat" size={24} /></span>
+          <h2>{validInvite ? `Join #${validInvite}` : "Join a room"}</h2>
+          <p>{validInvite ? "Choose the name others will see in this room." : "Enter a room name to join or create it."}</p>
           {(error || params.get("error") === "taken") && (
             <div className="alert" role="alert">
               {error ||
@@ -67,7 +88,7 @@ function Entry() {
               id="username"
               name="username"
               value={name}
-              onChange={(event) => setDraftName(event.target.value)}
+              onChange={(event) => { setDraftName(event.target.value); setError(""); }}
               autoComplete="nickname"
               enterKeyHint="next"
               autoCapitalize="words"
@@ -80,10 +101,9 @@ function Entry() {
               <input
                 id="room"
                 value={roomName}
-                onChange={(event) => setDraftRoom(event.target.value)}
+                onChange={(event) => { setDraftRoom(event.target.value); setError(""); }}
                 required
                 maxLength={20}
-                pattern="[a-zA-Z0-9_\-]+"
                 autoComplete="off"
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -93,11 +113,12 @@ function Entry() {
             </div>
             <button className="primary" disabled={joining}>
               {joining ? "Joining…" : "Join room"}
+              {!joining && <ChatIcon name="arrow" size={18} />}
             </button>
           </form>
           {preferences.rooms.length > 0 && (
             <div className="recent-rooms">
-              <h2>Recent rooms</h2>
+              <h3>Recent rooms</h3>
               <div>
                 {preferences.rooms.map((room) => name.trim() ? (
                   <a

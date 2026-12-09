@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getPusher, validRoom, validUser } from "@/lib/chat";
 import { loadImage, validImageId, imageExtension } from "@/lib/images";
 import { chunkImage, validImageData } from "@/lib/image-transfer";
+import { publishLocalMessage, validToken } from "@/lib/local-chat";
 import type { Message } from "@/types/chat";
 
 export async function POST(request: Request) {
@@ -47,8 +48,10 @@ export async function POST(request: Request) {
     );
   }
   if (body.image?.data) {
-    const bytes = Buffer.from(body.image.data.split(",")[1], "base64");
-    if (!imageExtension(bytes))
+    const [header, data] = body.image.data.split(",");
+    const extension = imageExtension(Buffer.from(data, "base64"));
+    const mime = extension === "jpg" ? "jpeg" : extension;
+    if (!extension || header !== `data:image/${mime};base64`)
       return NextResponse.json(
         { error: "Invalid image content." },
         { status: 400 },
@@ -61,11 +64,6 @@ export async function POST(request: Request) {
     );
   }
   const pusher = getPusher();
-  if (!pusher)
-    return NextResponse.json(
-      { error: "Chat is not configured yet." },
-      { status: 503 },
-    );
   const payload: Message = {
     id: body.image?.data ? body.image.id.slice(0, 36) : crypto.randomUUID(),
     room: body.room,
@@ -93,6 +91,12 @@ export async function POST(request: Request) {
         }
       : {}),
   };
+  if (!pusher) {
+    if (!validToken(body.token) || !publishLocalMessage(body.room, body.token, payload)) {
+      return NextResponse.json({ error: "Reconnect to the room to send messages." }, { status: 401 });
+    }
+    return NextResponse.json({ success: true, id: payload.id, timestamp: payload.timestamp });
+  }
   if (
     !payload.image?.data &&
     Buffer.byteLength(JSON.stringify(payload), "utf8") > 9500

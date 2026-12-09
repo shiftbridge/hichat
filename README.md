@@ -37,7 +37,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Chat configuration
 
-Create `.env.local` with your Pusher Channels application's credentials:
+HiChat runs without service credentials on a single, long-running Next.js server. Its built-in relay keeps live room membership and a bounded delivery buffer in server memory. Run a single instance for this mode. For serverless or multi-instance hosting, configure Pusher Channels through `.env.local` or your host’s environment variables:
 
 ```dotenv
 PUSHER_APP_ID=your-app-id
@@ -48,15 +48,19 @@ NEXT_PUBLIC_PUSHER_CLUSTER=your-cluster
 
 Enable **client events** in the Pusher dashboard for typing indicators. Restart the development server after changing environment variables. Only the `NEXT_PUBLIC_` values are exposed to the browser; keep the secret server-side.
 
-Room names use 1–20 lowercase letters, numbers, hyphens or underscores. Display names have a 15-character limit and messages have a 2,000-character limit. Messages are delivered live and saved in this browser; revisiting restores the history this device received. There is no server-side message archive. Missing credentials display an offline state and API requests return a clear configuration error.
+Room names use 1–20 lowercase letters, numbers, hyphens or underscores. Display names have a 15-character limit and messages have a 2,000-character limit. Messages are delivered live and saved in this browser; revisiting restores the history this device received. Room invite links open the join form with the room prefilled. Use the search button in a room to find and jump to messages already stored in this browser.
 
 Run `bun run lint`, `bunx tsc --noEmit`, and `bun run build` to check the app.
 
-## Image sharing (works on Vercel)
+## Voice calls
+
+With the built-in relay, open **Members** and choose the phone button next to an online person. They can accept or decline, and either person can mute or end the call. The browser needs microphone permission and HTTPS or localhost. Voice goes directly between browsers using WebRTC. Calls require a direct network path, which usually means the same local network. Pusher mode supports messaging.
+
+## Image sharing
 
 Select a PNG, JPEG, GIF or WebP up to 5 MB using the image button. Images are resized to at most 1,280 pixels on their longest side, compressed, and base64-encoded entirely in the sender's browser. Large/detailed images are reduced further to keep the encoded data under 350,000 characters. GIF files retain animation, subject to the 256 KB direct GIF limit described below; other uploaded formats use a still image. Add an optional caption and send; recipients reconstruct and display the image and can save the compressed copy. Failed sends retain the attachment for retry.
 
-Images travel as small text chunks through the existing Pusher relay, then are reassembled in recipients' browsers. No server disk, image host, or additional storage service is required. Pusher still transports the image data, and each chunk counts toward its message usage. Received images and messages are remembered in this browser. Users joining later do not receive earlier messages unless they were already saved on that device.
+The built-in relay delivers images as part of a message. In Pusher mode, images travel in small text chunks and are reassembled in recipients’ browsers. Each chunk counts toward Pusher message usage. Received images and messages are remembered in this browser. Users joining later do not receive earlier messages unless they were already saved on that device.
 
 The older `/api/images` disk-upload endpoints remain for existing image references on persistent self-hosted installations, but the chat composer no longer calls them. They cannot provide persistent storage on Vercel. Self-hosted legacy storage defaults to `.data/images/`; `IMAGE_STORAGE_DIR` can point to a writable persistent directory. Upload errors now identify read-only/full storage and log the underlying server error.
 

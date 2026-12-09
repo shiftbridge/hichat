@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { validRoom, validUser } from "@/lib/chat";
+import { getPusher, validRoom, validUser } from "@/lib/chat";
 import { RoomView } from "./room-view";
 
 export default async function ChatRoomPage({
@@ -11,11 +11,13 @@ export default async function ChatRoomPage({
     searchParams,
   ]);
   const username = Array.isArray(rawName) ? rawName[0]?.trim() : rawName?.trim();
-  if (!validRoom(roomId) || !validUser(username)) redirect("/");
+  if (!validRoom(roomId)) redirect("/");
+  if (!validUser(username)) redirect(`/?room=${encodeURIComponent(roomId)}`);
 
   return (
     <RoomView
       key={JSON.stringify([roomId, username])}
+      usePusher={Boolean(getPusher())}
       roomId={roomId}
       username={username}
     />
