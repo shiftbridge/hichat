@@ -6,6 +6,7 @@
       "name": "rtc",
       "dependencies": {
         "@giphy/js-fetch-api": "^5.8.0",
+        "emojibase": "^18.0.0",
         "emojibase-data": "^18.0.0",
         "next": "16.2.6",
         "pusher": "^5.3.3",

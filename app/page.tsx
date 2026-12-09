@@ -113,7 +113,7 @@ function Entry() {
             </div>
             <button className="primary" disabled={joining}>
               {joining ? "Joining…" : "Join room"}
-              {!joining && <ChatIcon name="arrow" size={18} />}
+              {joining ? <span className="activity-spinner" aria-hidden="true" /> : <ChatIcon name="arrow" size={18} />}
             </button>
           </form>
           {preferences.rooms.length > 0 && (
@@ -152,7 +152,11 @@ function Entry() {
 }
 export default function Home() {
   return (
-    <Suspense fallback={<main className="loading">Loading HiChat…</main>}>
+    <Suspense fallback={
+      <main className="loading">
+        <span role="status"><i className="activity-spinner" aria-hidden="true" />Loading HiChat…</span>
+      </main>
+    }>
       <Entry />
     </Suspense>
   );

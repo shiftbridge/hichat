@@ -479,7 +479,7 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
         </header>
         <audio ref={audio} autoPlay aria-hidden="true" hidden />
         {voice.call && (
-          <div className="call-strip">
+          <div className="call-strip" data-call-phase={voice.call.phase}>
             <span className="call-icon"><ChatIcon name="phone" size={18} /></span>
             <div className="call-description" role="status">
               <strong>{voice.call.name}</strong>
@@ -564,7 +564,7 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
             )}
             {typing.length > 0 && (
               <div className="typing" role="status">
-                <span className="typing-dots" aria-hidden="true">•••</span>{" "}
+                <span className="typing-dots" aria-hidden="true"><i /><i /><i /></span>{" "}
                 {typing.join(", ")} {typing.length === 1 ? "is" : "are"} typing…
               </div>
             )}
@@ -740,8 +740,9 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
                   preparing
                 }
                 aria-label="Send message"
+                aria-busy={sending}
               >
-                {sending ? "…" : (
+                {sending ? <span className="activity-spinner" aria-hidden="true" /> : (
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M12 19V5m-6 6 6-6 6 6" />
                   </svg>

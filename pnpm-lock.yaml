@@ -11,6 +11,9 @@ importers:
       '@giphy/js-fetch-api':
         specifier: ^5.8.0
         version: 5.8.0
+      emojibase:
+        specifier: ^18.0.0
+        version: 18.0.0
       emojibase-data:
         specifier: ^18.0.0
         version: 18.0.0(emojibase@18.0.0)
