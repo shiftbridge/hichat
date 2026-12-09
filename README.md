@@ -52,9 +52,18 @@ Room names use 1–20 lowercase letters, numbers, hyphens or underscores. Displa
 
 Run `bun run lint`, `bunx tsc --noEmit`, and `bun run build` to check the app.
 
-## Voice calls
+## Video and voice calls
 
-With the built-in relay, open **Members** and choose the phone button next to an online person. They can accept or decline, and either person can mute or end the call. The browser needs microphone permission and HTTPS or localhost. Voice goes directly between browsers using WebRTC. Calls require a direct network path, which usually means the same local network. Pusher mode supports messaging.
+On Vercel, configure the Pusher variables above, then use the video icon in a room to open **Room call**. Rooms have one shared call with up to six participants. Choose your microphone and camera before joining. You can also share your screen in supported browsers, focus a participant’s tile, and return to chat while the call continues.
+
+Pusher handles room availability and connection signaling through the existing credentials. WebRTC carries audio and video between participants. Calls require HTTPS or localhost and permission for each device you use. HiChat uses a public Google STUN server by default. Set `CALL_STUN_URLS` to a comma-separated list to use different servers, or an empty value to disable STUN. For networks that block direct media, configure a TURN server that supports shared-secret authentication, such as coturn:
+
+```dotenv
+CALL_TURN_URLS=turn:turn.example.com:3478,turns:turn.example.com:5349
+CALL_TURN_SECRET=your-turn-shared-secret
+```
+
+Keep the TURN secret server-side. The call route issues temporary credentials to the browser. Deploy these variables alongside the Pusher configuration on Vercel. The built-in single-server relay supports one-to-one voice through **Members** on a directly reachable network.
 
 ## Image sharing
 

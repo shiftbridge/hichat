@@ -13,6 +13,8 @@ import type { ChatGif } from "@/lib/gifs";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { BrandMark } from "@/components/brand-mark";
 import { ChatIcon } from "@/components/chat-icon";
+import { GroupCallStage } from "@/components/group-call-stage";
+import { useGroupCall } from "@/lib/use-group-call";
 import { clientId, connectLocalRoom } from "@/lib/room-client";
 import { useVoiceCall } from "@/lib/use-voice-call";
 import type { IncomingCallSignal } from "@/lib/local-chat";
@@ -32,7 +34,15 @@ const timeFormat = new Intl.DateTimeFormat(undefined, {
 });
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
-export function RoomView({ roomId, username, usePusher }: { roomId: string; username: string; usePusher: boolean }) {
+export function RoomView({ roomId, username, pusherConfig, openCall }: {
+  roomId: string;
+  username: string;
+  pusherConfig: { key: string; cluster: string } | null;
+  openCall: boolean;
+}) {
+  const pusherKey = pusherConfig?.key;
+  const pusherCluster = pusherConfig?.cluster;
+  const usePusher = Boolean(pusherConfig);
   const router = useRouter();
   const { histories, preferences, warning } = useBrowserState();
   const messages = Object.hasOwn(histories, roomId)
@@ -62,6 +72,7 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
   const searchDialog = useRef<HTMLDialogElement>(null);
   const [inviteUrl, setInviteUrl] = useState("");
   const [inviteStatus, setInviteStatus] = useState("");
+  const [callInvite, setCallInvite] = useState(false);
   const [query, setQuery] = useState("");
   const normalizedQuery = query.trim().toLowerCase();
   const matches = normalizedQuery ? messages.filter((message) =>
@@ -79,6 +90,22 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
   const sendingRef = useRef(false);
   const local = useRef<ReturnType<typeof connectLocalRoom> | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
+  const groupCall = useGroupCall(roomId, username, pusherConfig);
+  const [callPanelOpen, setCallPanelOpen] = useState(openCall);
+  const [callAnnouncement, setCallAnnouncement] = useState("");
+  const callButton = useRef<HTMLButtonElement>(null);
+  const callPanelVisible = usePusher && callPanelOpen;
+
+  function openCallPanel() {
+    setCallAnnouncement("");
+    setCallPanelOpen(true);
+    membersDialog.current?.close();
+  }
+
+  function returnToChat() {
+    setCallPanelOpen(false);
+    requestAnimationFrame(() => callButton.current?.focus());
+  }
   const voice = useVoiceCall(audio, async (to, signal) => {
     if (!local.current) throw new Error("Voice chat is unavailable");
     await local.current.signal(to, signal);
@@ -87,7 +114,7 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
     voice.checkPresence(roster);
     signals.forEach(voice.receive);
   });
-  const takenUrl = `/?error=taken&room=${encodeURIComponent(roomId)}`;
+  const takenUrl = `/?error=taken&room=${encodeURIComponent(roomId)}${openCall ? "&call=1" : ""}`;
 
   useEffect(() => {
     if (usePusher) return;
@@ -113,11 +140,12 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
   }, [roomId, username, usePusher, router, takenUrl]);
 
   useEffect(() => {
-    if (!usePusher) return;
+    if (!pusherKey || !pusherCluster) return;
     const receiver = createImageReceiver();
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
-    const client = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY!, {
-      cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER!,
+    let announcementTimer: ReturnType<typeof setTimeout> | undefined;
+    const client = new Pusher(pusherKey, {
+      cluster: pusherCluster,
       forceTLS: true,
       channelAuthorization: {
         endpoint: "/api/pusher/auth",
@@ -173,6 +201,12 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
       appendHistory(message);
       setTyping((prev) => prev.filter((name) => name !== message.user));
     });
+    room.bind("room-call-started", (data: { name?: string }) => {
+      if (typeof data?.name !== "string" || !data.name.trim() || data.name.length > 15 || data.name === username) return;
+      setCallAnnouncement(data.name);
+      clearTimeout(announcementTimer);
+      announcementTimer = setTimeout(() => setCallAnnouncement(""), 45_000);
+    });
     room.bind("client-typing", (data: { user?: string }) => {
       const name = data.user;
       if (!name || name === username) return;
@@ -189,12 +223,13 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
     return () => {
       receiver.clear();
       timers.forEach(clearTimeout);
+      clearTimeout(announcementTimer);
       channel.current = null;
       room.unbind_all();
       client.unsubscribe(room.name);
       client.disconnect();
     };
-  }, [roomId, username, router, takenUrl, usePusher]);
+  }, [roomId, username, router, takenUrl, pusherKey, pusherCluster]);
 
   useLayoutEffect(() => {
     const viewport = scroll.current;
@@ -373,8 +408,11 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
       ? "Connecting…"
       : "Offline";
 
-  function showInvite() {
-    setInviteUrl(new URL(`/room/${encodeURIComponent(roomId)}`, location.origin).href);
+  function showInvite(forCall = false) {
+    const url = new URL(`/room/${encodeURIComponent(roomId)}`, location.origin);
+    if (forCall) url.searchParams.set("call", "1");
+    setCallInvite(forCall);
+    setInviteUrl(url.href);
     setInviteStatus("");
     inviteDialog.current?.showModal();
   }
@@ -428,7 +466,7 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
           <div><strong>{username}</strong><small>Your profile</small></div>
         </div>
       </aside>
-      <section className="chat-main" aria-label={`Room ${roomId}`}>
+      <section className="chat-main" data-call-expanded={callPanelVisible} aria-label={`Room ${roomId}`}>
         <header className="chat-header">
           <button
             type="button"
@@ -453,6 +491,15 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
             </span>
           </div>
           <div className="header-actions">
+            {usePusher && (
+              <button
+                ref={callButton} type="button" className="icon-button room-call-toggle"
+                aria-label="Room call" title="Room call" aria-controls="room-call-stage"
+                aria-pressed={callPanelVisible} onClick={callPanelVisible ? returnToChat : openCallPanel}
+              >
+                <ChatIcon name="video" />
+              </button>
+            )}
             <button type="button" className="icon-button" title="Search messages" aria-label="Search messages" aria-haspopup="dialog" onClick={() => searchDialog.current?.showModal()}>
               <ChatIcon name="search" />
             </button>
@@ -470,13 +517,27 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
                 <circle cx="9" cy="8" r="4" />
               </svg>
             </button>
-            <button type="button" className="invite-button" onClick={showInvite} aria-label="Invite to room" title="Invite to room" aria-haspopup="dialog">
+            <button type="button" className="invite-button" onClick={() => showInvite()} aria-label="Invite to room" title="Invite to room" aria-haspopup="dialog">
               <ChatIcon name="invite" size={19} />
               <span>Invite</span>
             </button>
             <SettingsMenu />
           </div>
         </header>
+        {usePusher && (
+          <GroupCallStage
+            call={groupCall} room={roomId} name={username} visible={callPanelVisible} online={connected}
+            onChat={returnToChat} onOpen={openCallPanel} onInvite={() => showInvite(true)}
+          />
+        )}
+        {callAnnouncement && !callPanelVisible && !groupCall.view && (
+          <div className="call-strip active-call-strip">
+            <span className="call-icon"><ChatIcon name="video" size={18} /></span>
+            <div className="call-description" role="status"><strong>{callAnnouncement} started a room call</strong></div>
+            <button type="button" className="subtle" onClick={openCallPanel}>Open call</button>
+            <button type="button" className="icon-button" aria-label="Dismiss room call announcement" onClick={() => setCallAnnouncement("")}><ChatIcon name="close" size={16} /></button>
+          </div>
+        )}
         <audio ref={audio} autoPlay aria-hidden="true" hidden />
         {voice.call && (
           <div className="call-strip" data-call-phase={voice.call.phase}>
@@ -517,7 +578,7 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
                 <span className="empty-icon"><ChatIcon name="chat" size={28} /></span>
                 <h2>Start the conversation</h2>
                 <p>Send the first message in <strong>#{roomId}</strong> or invite someone to join.</p>
-                <button type="button" className="subtle empty-invite" onClick={showInvite}><ChatIcon name="invite" size={17} /> Invite to room</button>
+                <button type="button" className="subtle empty-invite" onClick={() => showInvite()}><ChatIcon name="invite" size={17} /> Invite to room</button>
               </div>
             ) : (
               <div className="message-list">
@@ -826,6 +887,11 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
           ) : (
             <p className="muted">{connectionState === "connecting" ? "Connecting…" : "Member list unavailable."}</p>
           )}
+          {usePusher && (
+            <button type="button" className="subtle drawer-link" onClick={openCallPanel}>
+              Open room call
+            </button>
+          )}
         </div>
       </dialog>
       <dialog className="chat-dialog" ref={inviteDialog} aria-labelledby="invite-heading" onClick={(event) => {
@@ -833,10 +899,10 @@ export function RoomView({ roomId, username, usePusher }: { roomId: string; user
       }}>
         <div className="chat-dialog-content">
           <div className="drawer-heading">
-            <h2 id="invite-heading">Invite to #{roomId}</h2>
+            <h2 id="invite-heading">{callInvite ? "Invite to the room call" : `Invite to #${roomId}`}</h2>
             <button type="button" className="icon-button" aria-label="Close invite" onClick={() => inviteDialog.current?.close()}><ChatIcon name="close" /></button>
           </div>
-          <p>Anyone with the link can join using their own display name.</p>
+          <p>{callInvite ? "This link opens the call setup for anyone joining the room." : "Anyone with the link can join using their own display name."}</p>
           <label className="sr-only" htmlFor="invite-link">Room invite link</label>
           <div className="invite-copy">
             <input id="invite-link" readOnly value={inviteUrl} onFocus={(event) => event.currentTarget.select()} />

@@ -19,6 +19,7 @@ function Entry() {
   const validInvite = invitedRoom && /^[a-z0-9_-]{1,20}$/.test(invitedRoom) ? invitedRoom : null;
   const roomName = draftRoom ?? validInvite ?? preferences.room;
   const normalizedRoom = roomName.trim().toLowerCase();
+  const callInvite = params.get("call") === "1" && normalizedRoom === validInvite;
   useEffect(() => {
     const handlePageShow = () => setJoining(false);
     window.addEventListener("pageshow", handlePageShow);
@@ -83,6 +84,7 @@ function Entry() {
               setJoining(true);
             }}
           >
+            {callInvite && <input type="hidden" name="call" value="1" />}
             <label htmlFor="username">Display name</label>
             <input
               id="username"
